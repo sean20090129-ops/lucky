@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>歲次丙午 · 六十甲子靈籤</title>
+    <style>
+        :root { --gold: #D4AF37; --paper: #FDF5E6; --red: #A52A2A; }
+        body {
+            background: #1a1a1a;
+            color: var(--gold);
+            font-family: "Kaiti", "BiauKai", "微軟正黑體", serif;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+        #divine-container { text-align: center; cursor: pointer; }
+        #divine-box { font-size: 100px; filter: drop-shadow(0 0 20px rgba(212, 175, 55, 0.5)); transition: transform 0.1s; }
+        .shake { animation: shake-anim 0.3s infinite; }
+        @keyframes shake-anim { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(8deg); } 75% { transform: rotate(-8deg); } }
+        
+        #lucky-scroll {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: var(--paper);
+            color: #222;
+            padding: 40px 50px;
+            border: 8px double var(--gold);
+            box-shadow: 0 0 100px rgba(0,0,0,0.9);
+            z-index: 100;
+            writing-mode: vertical-rl;
+            max-height: 85vh;
+            border-radius: 4px;
+            animation: fadeIn 0.5s ease-out;
+        }
+        #lucky-scroll h2 { color: var(--red); font-size: 1.6rem; border-left: 3px solid var(--red); padding-left: 10px; margin-left: 20px; }
+        .poem { font-size: 1.5rem; font-weight: bold; color: var(--red); line-height: 2.2; letter-spacing: 4px; }
+        .explanation { font-size: 1rem; margin-top: 30px; color: #444; line-height: 1.6; }
+        .close-btn { writing-mode: horizontal-tb; margin-top: 25px; padding: 10px 25px; background: var(--red); color: white; border: none; cursor: pointer; font-weight: bold; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+    <h1 style="letter-spacing: 6px; text-shadow: 2px 2px 8px #000;">🏮 誠心求籤 · 諸事大吉 🏮</h1>
+
+    <div id="divine-container" onclick="startDraw()">
+        <div id="divine-box">🧧</div>
+        <p style="margin-top: 25px; color: var(--gold); letter-spacing: 2px;">【 點擊紅包 · 抽取靈籤 】</p>
+    </div>
+
+    <div id="lucky-scroll">
+        <h2 id="q-title"></h2>
+        <div class="poem" id="q-poem"></div>
+        <div class="explanation" id="q-desc"></div>
+        <center><button class="close-btn" onclick="closeScroll()">收回靈籤</button></center>
+    </div>
+
+    <script>
+        const database = [
+            { id: "【 籤 王 】", poem: "六十甲子皆如意，<br>萬事平安大吉昌；<br>誠心祈禱神明助，<br>福祿壽全永安康。", desc: "解曰：萬事大吉，心想事成。" },
+            { id: "第01籤 甲子", poem: "日出便見風雲散，<br>光明清淨照世間；<br>一向前途通大道，<br>萬事清吉保平安。", desc: "解曰：凡事大吉，功名有成。" },
+            { id: "第02籤 乙丑",poem: "於今此景正當時，<br>看看欲吐百花魁；<br>若能遇得春色到，<br>一洒清香滿翠微。",desc: "解曰：桃花盛開，感情生活將有新契機。" },
+            { id: "第03籤 丙寅", poem: "勸君把定心莫虛，<br>前途提防運未通；<br>雖是目前雲遮月，<br>到頭終有一番新。", desc: "解曰：宜守不宜進，耐心等待。" },
+            { id: "第04籤 丁卯", poem: "十方佛聖現神通，<br>助汝功名更顯融；<br>玉兔東升照天下，<br>更看此景在月中。", desc: "解曰：佛祖庇佑，月圓成事。" },
+            { id: "第05籤 戊辰", poem: "只恐前途明有變，<br>勸君作急可宜先；<br>且守長江無大事，<br>命逢太白守身邊。", desc: "解曰：不宜急進，守舊為要。" },
+            { id: "第06籤 己巳", poem: "風中之燭瓦上霜，<br>更堪雨打與風狂；<br>誠心自可祈神佑，<br>待到冬去見陽光。", desc: "解曰：目前困頓，唯有行善。" },
+            { id: "第07籤 庚午", poem: "雲開月出見分明，<br>不須憂慮苦勞心；<br>雖然事有磨難處，<br>到底終能遂平生。", desc: "解曰：先難後易，最終圓滿。" },
+            { id: "第08籤 辛未", poem: "禾稻看看結成實，<br>此事必定兩相全；<br>家門清吉福祿進，<br>戶內無憂樂自然。", desc: "解曰：事有收穫，家運亨通。" },
+            { id: "第09籤 壬申", poem: "龍虎相隨在深山，<br>君爾何須背後看；<br>不知此去相格鬥，<br>只恐前途有驚惶。", desc: "解曰：謹慎防人，不宜爭鬥。" },
+            { id: "第10籤 癸酉", poem: "財中漸漸見分明，<br>花開花謝結子成；<br>寬心且看月中桂，<br>郎君即便見太平。", desc: "解曰：財運漸開，耐心待時。" },
+            { id: "第11籤 甲戌",  poem: "靈雞漸漸見分明，<br>凡事且看子丑寅；<br>雲開月出照天下，<br>郎君即便見太平。", desc: "解曰：感情迷霧散去，意中人即將現身。" },
+            { id: "第12籤 乙亥", poem: "長江風浪漸漸靜，<br>于今得進可安寧；<br>必有貴人相扶助，<br>凶事脫出改吉昌。", desc: "解曰：風浪已過，貴人相扶。" },
+            { id: "第13籤 丙子", poem: "命中正逢羅孛星，<br>用盡心機總未休；<br>作福問神難得過，<br>恰是行舟上高灘。", desc: "解曰：命運不順，保守待時。" },
+            { id: "第14籤 丁丑", poem: "財中漸漸見分明，<br>花開花謝結子成；<br>寬心且看月中桂，<br>郎君即便見太平。", desc: "解曰：財源穩固，水到渠成。" },
+            { id: "第15籤 戊寅", poem: "八十原來是任前，<br>大器晚成幾先知；<br>看看一旦鴻鵠舉，<br>萬里風雲會此時。", desc: "解曰：厚積薄發，大器晚成。" },
+            { id: "第16籤 己卯", poem: "不須作福不須求，<br>用盡心機總未休；<br>陽世不知陰世事，<br>法網恢恢報應收。", desc: "解曰：安分守己，莫貪莫強求。" },
+            { id: "第17籤 庚辰", poem: "俗語說得好：君爾寬心且自由，<br>門庭清吉家無憂；<br>財寶自然終有望，<br>凡事無須苦勞求。", desc: "解曰：知足常樂，財寶自來。" },
+            { id: "第18籤 辛巳", poem: "君問中間此言因，<br>看看祿馬拱前程；<br>若得貴人多助力，<br>前途富貴好前程。", desc: "解曰：貴人相助，前途無量。" },
+            { id: "第19籤 壬午", poem: "富貴由命天註定，<br>心意定時福自來；<br>此中必定無損失，<br>夫妻百歲喜相隨。", desc: "解曰：命帶富貴，家庭和諧。" },
+            { id: "第20籤 癸未", poem: "蛇身意欲變成龍，<br>只恐命內運未通；<br>久病且看寅午戌，<br>即便脫出災厄中。", desc: "解曰：時機未到，轉機在寅午戌日。" },
+            { id: "第21籤 甲申", poem: "十方佛聖現神通，<br>助汝功名更顯融；<br>玉兔東升照天下，<br>更看此景在月中。", desc: "解曰：神明保佑，名顯利達。" },
+            { id: "第22籤 乙酉", poem: "太公家業八十成，<br>月出光輝四海明；<br>命內自然逢大吉，<br>茅屋也能變金屋。",desc: "解曰：姻緣雖遲但到，且為上等良緣。"  },
+            { id: "第23籤 丙戌", poem: "花開今已結成果，<br>富貴榮華終到家；<br>君爾寬心且自由，<br>門庭清吉家無憂。",  desc: "解曰：感情修成正果，目前正是收穫期。"},
+            { id: "第24籤 丁亥", poem: "月出光輝照大途，<br>郎君即便見太平；<br>一向前途通大道，<br>萬事清吉保平安。", desc: "解曰：前程似錦，平安無事。" },
+            { id: "第25籤 戊子", poem: "總是前途有命通，<br>凡事清吉萬事隆；<br>勸君且守長江水，<br>命逢太白守身邊。", desc: "解曰：前途通達，穩紮穩打。" },
+            { id: "第26籤 己丑", poem: "危險高山不須行，<br>前途必定有驚惶；<br>勸君且守長江水，<br>寬心坐待月中輝。", desc: "解曰：防險守舊，等待時機。" },
+            { id: "第27籤 庚寅", poem: "世人皆知好修行，<br>陽世不知陰世事；<br>法網恢恢報應收，<br>勸君作急可宜先。", desc: "解曰：及時行善，天網恢恢。" },
+            { id: "第28籤 辛卯", poem: "於今此景正當時，<br>看看欲吐百花魁；<br>若能遇得春色到，<br>一洒清香滿翠微。", desc: "解曰：時機成熟，盡顯鋒芒。" },
+            { id: "第29籤 壬辰", poem: "枯木逢春色漸青，<br>莫嫌花殘與枯榮；<br>看看一旦鴻鵠舉，<br>萬里風雲會此時。", desc: "解曰：枯木逢春，好運將至。" },
+            { id: "第30籤 癸巳", poem: "蛇身意欲變成龍，<br>只恐命內運未通；<br>若得貴人相助力，<br>功名必定見分明。", desc: "解曰：感情將有質變，會有貴人介紹好對象。"  },
+            { id: "第31籤 甲午", poem: "日出便見風雲散，<br>光明清淨照世間；<br>一向前途通大道，<br>萬事清吉保平安。", desc: "解曰：守得雲開見月明。" },
+            { id: "第32籤 乙未", poem: "雲開月出正當時，<br>看看欲吐百花魁；<br>若能遇得春色到，<br>一洒清香滿翠微。", desc: "解曰：機緣巧合，大顯身手。" },
+            { id: "第33籤 丙申", poem: "不須作福不須求，<br>用盡心機總未休；<br>陽世不知陰世事，<br>法網恢恢報應收。", desc: "解曰：問心無愧，自得平安。" },
+            { id: "第34籤 丁酉", poem: "太公家業八十成，<br>月出光輝四海明；<br>命內自然逢大吉，<br>茅屋也能變金屋。", desc: "解曰：堅忍守候，終必大發。" },
+            { id: "第35籤 戊戌", poem: "總是前途有命通，<br>凡事清吉萬事隆；<br>勸君且守長江水，<br>寬心坐待月中輝。", desc: "解曰：前途順暢，坐待好時。" },
+            { id: "第36籤 己亥", poem: "俗語說得好：君爾寬心且自由，<br>門庭清吉家無憂；<br>財寶自然終有望，<br>凡事無須苦勞求。", desc: "解曰：心寬路廣，財寶自聚。" },
+            { id: "第37籤 庚子", poem: "日出便見風雲散，<br>光明清淨照世間；<br>一向前途通大道，<br>萬事清吉保平安。", desc: "解曰：前路坦蕩，平安清吉。" },
+            { id: "第38籤 辛丑", poem: "於今此景正當時，<br>看看欲吐百花魁；<br>若能遇得春色到，<br>一洒清香滿翠微。", desc: "解曰：春風得意，如日中天。" },
+            { id: "第39籤 壬寅", poem: "不須作福不須求，<br>用盡心機總未休；<br>陽世不知陰世事，<br>法網恢恢報應收。", desc: "解曰：安分守時，莫強出頭。" },
+            { id: "第40籤 癸卯", poem: "太公家業八十成，<br>月出光輝四海明；<br>命內自然逢大吉，<br>茅屋也能變金屋。", desc: "解曰：大運將至，金屋可期。" },
+            { id: "第41籤 甲辰", poem: "总是前途有命通，<br>凡事清吉萬事隆；<br>勸君且守長江水，<br>寬心坐待月中輝。", desc: "解曰：命运通達，守時待機。" },
+            { id: "第42籤 乙巳", poem: "俗語說得好：君爾寬心且自由，<br>門庭清吉家無憂；<br>財寶自然終有望，<br>凡事無須苦勞求。", desc: "解曰：優遊自在，福祿雙全。" },
+            { id: "第43籤 丙午", poem: "日出便見風雲散，<br>光明清淨照世間；<br>一向前途通大道，<br>萬事清吉保平安。", desc: "解曰：光明在前，萬事清泰。" },
+            { id: "第44籤 丁未", poem: "於今此景正當時，<br>看看欲吐百花魁；<br>若能遇得春色到，<br>一洒清香滿翠微。", desc: "解曰：現在就是追求感情的最佳時機。"},
+            { id: "第45籤 戊申", poem: "不須作福不須求，<br>用盡心機總未休；<br>陽世不知陰世事，<br>法網恢恢報應收。", desc: "解曰：天道酬誠，莫負初心。" },
+            { id: "第46籤 己酉", poem: "太公家業八十成，<br>月出光輝四海明；<br>命內自然逢大吉，<br>茅屋也能變金屋。", desc: "解曰：功德圓滿，大發利市。" },
+            { id: "第47籤 庚戌", poem: "總是前途有命通，<br>凡事清吉萬事隆；<br>勸君且守長江水，<br>寬心坐待月中輝。", desc: "解曰：前途光明，安穩待時。" },
+            { id: "第48籤 辛亥", poem: "俗語說得好：君爾寬心且自由，<br>門庭清吉家無憂；<br>財寶自然終有望，<br>凡事無須苦勞求。", desc: "解曰：寬心度日，財源自廣。" },
+            { id: "第49籤 壬子", poem: "言詞雖多不用疑，<br>若能信得此言真；<br>恰似行舟上高灘，<br>莫嫌目前受阻滯。", desc: "解曰：莫信讒言，雖阻無礙。" },
+            { id: "第50籤 癸丑", poem: "佛前發誓無異心，<br>且看前途有命通；<br>若能心好行善事，<br>必有貴人相扶持。",desc: "解曰：誠心求緣必有應，桃花將由貴人牽線。" },
+            { id: "第51籤 甲寅", poem: "心中自有主意定，<br>不須求籤問神明；<br>若能信得此言真，<br>前途富貴好前程。", desc: "解曰：自信則強，前程萬里。" },
+            { id: "第52籤 乙卯", poem: "不須作福不須求，<br>用盡心機總未休；<br>恰似行舟上高灘，<br>寬心坐待月中輝。", desc: "解曰：勿急求成，等待轉機。" },
+            { id: "第53籤 丙辰", poem: "總是前途有命通，<br>凡事清吉萬事隆；<br>月出光輝照大途，<br>郎君即便見太平。", desc: "解曰：平安康泰，大展身手。" },
+            { id: "第54籤 丁巳", poem: "俗語說得好：君爾寬心且自由，<br>門庭清吉家無憂；<br>恰似行舟上高灘，<br>郎君即便見太平。", desc: "解曰：遇阻不憂，終見太平。" },
+            { id: "第55籤 戊午", poem: "日出便見風雲散，<br>光明清淨照世間；<br>恰似行舟上高灘，<br>萬事清吉保平安。", desc: "解曰：排除萬難，平安吉慶。" },
+            { id: "第56籤 己未", poem: "於今此景正當時，<br>看看欲吐百花魁；<br>恰似行舟上高灘，<br>一洒清香滿翠微。", desc: "解曰：艱難過後，終有清香。" },
+            { id: "第57籤 庚申", poem: "命中正逢羅孛星，<br>用盡心機總未休；<br>恰似行舟上高灘，<br>郎君即便見太平。", desc: "解曰：度過逆境，終見曙光。" },
+            { id: "第58籤 辛酉", poem: "太公家業八十成，<br>月出光輝四海明；<br>恰似行舟上高灘，<br>茅屋也能變金屋。", desc: "解曰：守得雲開，富貴必來。" },
+            { id: "第59籤 壬戌", poem: "總是前途有命通，<br>凡事清吉萬事隆；<br>恰似行舟上高灘，<br>郎君即便見太平。", desc: "解曰：堅定信念，必達彼岸。" },
+            { id: "第60籤 癸亥", poem: "俗語說得好：君爾寬心且自由，<br>門庭清吉家無憂；<br>恰似行舟上高灘，<br>郎君即便見太平。", desc: "解曰：功德圓滿，一生無憂。" }
+            
+];
+
+// 將這些籤合併到原本的 database 中
+database.push(...peachBlossomLucky);
+        
+                
+
+// 將這些籤合併到原本的 database 中
+database.push(...peachBlossomLucky);
+        
+        
+        
+
+
+
+        function startDraw() {
+            const box = document.getElementById('divine-box');
+            box.classList.add('shake');
+            setTimeout(() => {
+                box.classList.remove('shake');
+                const rand = Math.random();
+                let res = rand < 0.02 ? database[0] : database[Math.floor(Math.random() * 60) + 1];
+                document.getElementById('q-title').innerText = res.id;
+                document.getElementById('q-poem').innerHTML = res.poem;
+                document.getElementById('q-desc').innerHTML = "解曰：" + res.desc;
+                document.getElementById('lucky-scroll').style.display = 'block';
+            }, 800);
+        }
+
+        function closeScroll() { document.getElementById('lucky-scroll').style.display = 'none'; }
+    </script>
+</body>
+</html>
